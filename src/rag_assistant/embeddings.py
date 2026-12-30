@@ -28,6 +28,11 @@ class Encoder:
         self._check_lengths([prefixed])
         return self.model.encode(prefixed, normalize_embeddings=True).tolist()
 
+    def count_tokens(self, text: str) -> int:
+        return len(
+            self.model.tokenizer(text, truncation=False, add_special_tokens=False)["input_ids"]
+        )
+
     def _check_lengths(self, texts: list[str]) -> None:
         lengths = [len(ids) for ids in self.model.tokenizer(texts, truncation=False)["input_ids"]]
         if any(length > self.max_tokens for length in lengths):

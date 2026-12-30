@@ -1,5 +1,7 @@
 # Scope and implementation decisions
 
+> Early decision record. The [technical report](TECHNICAL_REPORT.md) describes the current application.
+
 ## MVP
 
 Search an approved, versioned PDF/TXT corpus for staff reference questions and show exact document/page or TXT line evidence. Use English questions first. Treat French support as an evaluation target after the corpus and encoder are validated. Return no answer when calibrated evidence is absent. No patient records, clinical recommendations, live Doctoline data or external model calls.

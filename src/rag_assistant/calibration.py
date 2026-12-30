@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -12,6 +14,17 @@ class DevelopmentResult:
     expected_document_id: str | None
     expected_location: str | None
     hits: list
+
+
+def same_place(expected: str | None, found: str) -> bool:
+    """Compare pages exactly; accept text lines when the passage contains the expected ones."""
+    if expected is None or expected == found:
+        return expected == found
+    wanted = re.fullmatch(r"lines (\d+)-(\d+)", expected)
+    actual = re.fullmatch(r"lines (\d+)-(\d+)", found)
+    if wanted is None or actual is None:
+        return False
+    return int(actual[1]) <= int(wanted[1]) and int(wanted[2]) <= int(actual[2])
 
 
 def choose_threshold(rows: list[DevelopmentResult]) -> tuple[float, dict]:
@@ -39,8 +52,8 @@ def choose_threshold(rows: list[DevelopmentResult]) -> tuple[float, dict]:
             if row.answerable:
                 coverage += bool(accepted)
                 source_correct += any(
-                    (hit.document_id, hit.location)
-                    == (row.expected_document_id, row.expected_location)
+                    hit.document_id == row.expected_document_id
+                    and same_place(row.expected_location, hit.location)
                     for hit in accepted
                 )
             else:
@@ -62,3 +75,36 @@ def choose_threshold(rows: list[DevelopmentResult]) -> tuple[float, dict]:
                 },
             )
     return best[1], best[2]
+
+
+def calibrate(questions: list[dict], retrieve_for: Callable[[str, int], list]) -> dict:
+    """Compare top-k values on development questions and keep the best balanced one."""
+    if not questions or any(q.get("split") != "development" for q in questions):
+        raise ValueError("Calibration accepts development questions only")
+    candidates = []
+    for top_k in (3, 5, 8):
+        rows = [
+            DevelopmentResult(
+                q["answerable"],
+                q.get("document_id"),
+                q.get("location"),
+                retrieve_for(q["question"], top_k),
+            )
+            for q in questions
+        ]
+        threshold, counts = choose_threshold(rows)
+        score = (
+            counts["source_correct"] / counts["answerable"]
+            + counts["correct_abstention"] / counts["absent"]
+        ) / 2
+        candidates.append(
+            {"top_k": top_k, "max_distance": threshold, "balanced_score": score, **counts}
+        )
+    chosen = max(
+        candidates, key=lambda row: (row["balanced_score"], row["source_correct"], -row["top_k"])
+    )
+    return {
+        "development_questions": len(questions),
+        "chosen": chosen,
+        "candidates": candidates,
+    }

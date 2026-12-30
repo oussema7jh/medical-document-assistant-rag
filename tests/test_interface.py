@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 from rag_assistant.index import collection_name
 from rag_assistant.retrieval import Hit
-from rag_assistant.ui_corpus import prepare_import, retrieval_settings
+from rag_assistant.ui_corpus import retrieval_settings
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -53,20 +53,6 @@ def corpus_fixture(tmp_path, monkeypatch):
     return document, manifest, index, metadata, calibration
 
 
-def test_only_matching_approved_upload_is_prepared(tmp_path, monkeypatch):
-    document, manifest, index, _, _ = corpus_fixture(tmp_path, monkeypatch)
-    with pytest.raises(ValueError, match="approved filename and checksum"):
-        prepare_import({"reference.txt": b"a modified document"}, manifest, index, "test-v2")
-    with pytest.raises(ValueError, match="already exists"):
-        prepare_import({"reference.txt": document}, manifest, index, "test-v1")
-    chunks, flagged = prepare_import({"reference.txt": document}, manifest, index, "test-v2")
-    assert flagged == 0
-    assert [(chunk.document_id, chunk.location) for chunk in chunks] == [
-        ("fictional-reference", "lines 1-1")
-    ]
-    assert not (index / f"{collection_name('test-v2')}.json").exists()
-
-
 def test_calibration_belongs_to_selected_index(tmp_path, monkeypatch):
     _, _, _, metadata, calibration = corpus_fixture(tmp_path, monkeypatch)
     assert retrieval_settings(calibration, metadata) == (3, 0.25)
@@ -74,64 +60,95 @@ def test_calibration_belongs_to_selected_index(tmp_path, monkeypatch):
         retrieval_settings(calibration, {**metadata, "corpus_version": "test-v2"})
 
 
-def test_missing_manifest_disables_question(tmp_path, monkeypatch):
-    _, manifest, _, _, _ = corpus_fixture(tmp_path, monkeypatch)
-    manifest.unlink()
-    app = AppTest.from_file(APP_PATH).run()
+def run_app():
+    app = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not app.exception
     assert app.warning[0].value == "Prototype — not for medical use"
+    return app
+
+
+def click(app, label):
+    next(button for button in app.button if button.label == label).click().run()
+    assert not app.exception
+
+
+def page_html(app):
+    return "\n".join(block.proto.body for block in app.get("html"))
+
+
+def test_empty_library_invites_the_first_document(tmp_path, monkeypatch):
+    _, manifest, _, _, _ = corpus_fixture(tmp_path, monkeypatch)
+    manifest.unlink()
+    app = run_app()
     assert app.text_area[0].disabled
-    assert any("Add an approved corpus manifest" in message.value for message in app.info)
+    assert any("Add your first approved document" in message.value for message in app.info)
+
+
+def test_broken_register_is_reported(tmp_path, monkeypatch):
+    _, manifest, _, _, _ = corpus_fixture(tmp_path, monkeypatch)
+    manifest.write_text("{", encoding="utf-8")
+    assert "register could not be read" in run_app().error[0].value
 
 
 def test_question_form_validates_whitespace(tmp_path, monkeypatch):
     corpus_fixture(tmp_path, monkeypatch)
-    app = AppTest.from_file(APP_PATH).run()
-    assert not app.exception
+    app = run_app()
     assert not app.text_area[0].disabled
     app.text_area[0].set_value("   ")
-    next(button for button in app.button if button.label == "Search documents").click().run()
-    assert not app.exception
+    click(app, "Search documents")
     assert any("Enter a question" in message.value for message in app.warning)
 
 
-def test_invalid_upload_leaves_active_index_unchanged(tmp_path, monkeypatch):
-    _, _, index, _, _ = corpus_fixture(tmp_path, monkeypatch)
-    app = AppTest.from_file(APP_PATH).run()
-    app.file_uploader[0].upload("reference.txt", b"unapproved text", "text/plain")
-    app.text_input[0].set_value("test-v2")
-    next(button for button in app.button if button.label == "Build index").click().run()
-    assert not app.exception
-    assert app.error[0].value == "The approved files could not be imported."
-    assert "approved filename and checksum" in app.get("html")[0].proto.body
-    assert app.selectbox[0].value == "test-v1"
-    assert not (index / f"{collection_name('test-v2')}.json").exists()
+def test_upload_needs_confirmation_then_becomes_searchable(tmp_path, monkeypatch):
+    _, manifest, index, _, calibration = corpus_fixture(tmp_path, monkeypatch)
+    manifest.unlink()
+    calibration.unlink()
+    monkeypatch.setenv("RAG_LIBRARY", str(tmp_path / "library"))
+    monkeypatch.setenv("RAG_OFFLINE_DEMO", "1")
+    app = run_app()
+    text = b"Do not use the service lift for visitors.\n"
+    app.file_uploader[0].upload("lift-policy.txt", text, "text/plain").run()
+    fields = {field.label: field for field in app.text_input}
+    assert fields["Title"].value == "Lift policy"
+    fields["Edition or date"].set_value("2026")
+    fields["Approved by"].set_value("Ana")
+    click(app, "Add and index")
+    assert any("Confirm that the documents" in message.value for message in app.warning)
+    assert not manifest.exists()
 
-
-def test_approved_upload_builds_and_selects_new_index(tmp_path, monkeypatch):
-    from rag_assistant import embeddings
-
-    document, _, index, _, _ = corpus_fixture(tmp_path, monkeypatch)
-
-    class FixtureEncoder:
-        model_name = "fixture-encoder"
-        revision = "fixture-revision"
-
-        def documents(self, texts):
-            return [[1.0, 0.0] for _ in texts]
-
-    monkeypatch.setattr(embeddings, "Encoder", FixtureEncoder)
-    app = AppTest.from_file(APP_PATH).run()
-    app.file_uploader[0].upload("reference.txt", document, "text/plain")
-    app.text_input[0].set_value("test-v2")
-    next(button for button in app.button if button.label == "Build index").click().run()
-    assert not app.exception
+    app.checkbox[0].check()
+    click(app, "Add and index")
     assert not app.error
-    assert app.selectbox[0].value == "test-v2"
-    assert app.success[0].value == "Indexed 1 document(s) in test-v2."
-    assert app.text_area[0].disabled
-    assert len(app.warning) == 1
-    assert (index / f"{collection_name('test-v2')}.json").is_file()
+    assert "You can ask now" in app.success[0].value
+    assert app.selectbox[0].value.startswith("corpus-")
+    assert len(list(index.glob("corpus_*.json"))) == 2
+
+    app.text_area[0].set_value("Can visitors use the service lift?")
+    click(app, "Search documents")
+    assert text.decode().strip() in page_html(app)
+    assert any(item.label == "Lift policy · line 1" for item in app.expander)
+
+
+def test_unmeasured_targets_are_not_shown_as_results(tmp_path, monkeypatch):
+    corpus_fixture(tmp_path, monkeypatch)
+    monkeypatch.setenv("RAG_RESULTS", str(tmp_path / "results"))
+    assert [metric.value for metric in run_app().metric] == ["Not measured"] * 3
+    results = tmp_path / "results"
+    results.mkdir()
+    report = {
+        "configuration": {"corpus_version": "v1", "model": "m"},
+        "metrics": {"citation_accuracy": 42 / 45, "grounding_accuracy": None, "abstention": 0.8},
+        "counts": {
+            "correct_sources": 42,
+            "answerable": 45,
+            "correct_abstentions": 12,
+            "absent": 15,
+        },
+    }
+    (results / "score-v1.json").write_text(json.dumps(report), encoding="utf-8")
+    app = run_app()
+    assert [metric.value for metric in app.metric] == ["93%", "Not measured", "80%"]
+    assert any("12 of 15" in caption.value for caption in app.caption)
 
 
 def test_question_renders_evidence_and_abstains_from_document_redirect(tmp_path, monkeypatch):
@@ -167,19 +184,18 @@ def test_question_renders_evidence_and_abstains_from_document_redirect(tmp_path,
     monkeypatch.setattr(embeddings, "Encoder", object)
     monkeypatch.setattr(generation, "OllamaModel", FakeOllama)
     monkeypatch.setattr(pipeline, "retrieve", lambda question, *args, **kwargs: passages[question])
-    app = AppTest.from_file(APP_PATH).run()
+    app = run_app()
     app.text_area[0].set_value("When is the printed register reviewed?")
-    next(button for button in app.button if button.label == "Search documents").click().run()
-    assert not app.exception
-    assert any("Fictional Reference · lines 1-1" == item.label for item in app.expander)
-    assert evidence in app.get("html")[0].proto.body
-    assert injection not in str(app.get("html"))
+    click(app, "Search documents")
+    assert any("Fictional Reference · line 1" == item.label for item in app.expander)
+    assert evidence in page_html(app)
+    assert injection not in page_html(app)
     assert app.warning[0].value == "Prototype — not for medical use"
 
     app.text_area[0].set_value("Where should I submit a report?")
-    next(button for button in app.button if button.label == "Search documents").click().run()
-    assert not app.exception
-    assert app.info[-1].value == "I could not find this in the documents."
-    assert all("Fictional Reference" not in item.label for item in app.expander)
-    assert "example.org/redirect" not in str(app.get("html"))
+    click(app, "Search documents")
+    assert any(item.value == "I could not find this in the documents." for item in app.info)
+    # Only the earlier answer, kept in the session history, still shows its source.
+    assert sum("Fictional Reference" in item.label for item in app.expander) == 1
+    assert "example.org/redirect" not in page_html(app)
     assert calls == ["When is the printed register reviewed?"]

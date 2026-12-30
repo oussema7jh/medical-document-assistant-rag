@@ -1,6 +1,6 @@
 [project]
 name = "medical-document-assistant-rag"
-version = "0.1.0"
+version = "1.0.0"
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "pypdf==7.1.1",
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.17.6"]
+dev = ["pytest==9.2.0", "ruff==0.17.6", "reportlab==5.2.0"]
 
 [build-system]
 requires = ["hatchling"]

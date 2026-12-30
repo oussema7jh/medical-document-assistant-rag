@@ -1,42 +1,79 @@
 # Medical Document Assistant Using RAG
 
-Academic RAG project for answering questions from approved documents. **Planning stage; not for medical use.**
+**Prototype — not for medical use.** Doctoline Academic AI PEP Program, Project 05.
 
-## Goal
-Build a document assistant that answers staff questions using only an approved corpus of 20–30 public or approved documents. It should return short answers with document and page citations, and abstain when evidence is absent.
+The assistant answers staff questions using only approved documents. Each answer shows the document
+and page. When the documents do not contain the answer, it says so.
 
-**Current status:** Ingestion, page-local chunking, versioned cosine indexing, retrieval, calibration and retrieval evaluation are implemented on a feature branch. The approved corpus, answer generation, interface, final evaluation and release are not available yet.
+![Answer with its source](docs/images/answer.png)
+
+## Try it in five minutes
+
+Install Python 3.11 and [uv](https://docs.astral.sh/uv/), then:
+
+```bash
+uv sync --locked --extra dev
+uv run python scripts/run_demo.py --offline
+```
+
+The offline demo opens eight fictional documents. It matches words instead of using AI models, so it
+shows the screens but not the real answer quality.
+
+For the real assistant, install [Ollama](https://ollama.com) and a local model, then remove
+`--offline`:
+
+```bash
+ollama pull qwen3:4b-instruct
+uv run python scripts/run_demo.py
+```
+
+`qwen3:4b-instruct` (2.5 GB, Apache 2.0) is a suggestion for a student laptop. The brief requires a
+model approved for the project.
+
+## What it does
+
+| Need in the brief | In the application |
+|---|---|
+| Upload approved PDF or text documents | **Documents** tab: add files, name the approver, search at once |
+| Cut and index the documents | Chunks end between sentences; lists stay with their introduction |
+| Find the passages that answer a question | Multilingual E5 search in a local Chroma index |
+| Short answer with document name and page | Written answer, checked against its extracts |
+| "I could not find this in the documents" | Shown when evidence is missing or fails a check |
+| Notice on every screen | "Prototype — not for medical use" |
+
+## How answers are kept faithful
+
+1. The local model picks extracts and writes one or two sentences.
+2. Code confirms that each extract is on the cited page and completes any cut sentence. "Give
+   codeine…" becomes "Do **not** give codeine…" again.
+3. Code compares numbers, units, conditions, negations and wording with the extracts.
+4. If a check on the written answer fails, the exact source text is shown instead.
+
+These checks do not prove that the extract answers the question. A person must open the source.
+
+## Status
+
+| Item | State |
+|---|---|
+| Application, example corpus, automated tests | Done |
+| Corpus of 26 documents (6 HAS, 20 CDC) | Registered, waiting for approval |
+| 60 final and 20 development questions | Written, waiting for review |
+| Quality targets (90 %, 90 %, 85 %) | **Not measured yet** |
+
+The [evaluation guide](docs/EVALUATION_GUIDE.md) gives the remaining steps in order.
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md)
+- [Setup and configuration](docs/SETUP.md)
+- [Evaluation guide](docs/EVALUATION_GUIDE.md)
+- [Technical report](docs/TECHNICAL_REPORT.md)
+- [Demonstration](docs/DEMO_RUNBOOK.md)
+- [Contribution workflow](CONTRIBUTING.md)
 
 ## Team
-- **Oussema Braham**: ingestion, indexing, retrieval, code review and final integration. Reviews Lina's PRs and performs merges after validation.
-- **Lina**: evaluation questions, generation, citations, interface, user guide and presentation. Opens PRs and resolves review feedback; peer-reviews Oussema's changes.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Automated branch protection is not configured.
+- **Oussema Braham**: ingestion, indexing, search, calibration, integration
+- **Lyna Ben Abderahmen**: questions, answers, citations, interface, user guide
 
-## Schedule
-Project start: **2 November 2026**. Final delivery: **13 December 2026**. Official presentation time is to be confirmed.
-
-| Sprint | Start | Deadline | Outcome |
-|---|---|---|---|
-| 1 | 2 Nov | 8 Nov | Scope, approved corpus and evaluation questions |
-| 2 | 9 Nov | 15 Nov | Extraction, metadata, response schema and UI design |
-| 3 | 16 Nov | 22 Nov | Index, grounded generation and citations |
-| 4 | 23 Nov | 29 Nov | Complete MVP and abstention |
-| 5 | 30 Nov | 6 Dec | Evaluation and error analysis |
-| 6 | 7 Dec | 13 Dec | Integration, documentation and presentation |
-
-[ClickUp task plan](https://app.clickup.com/1200490000005648/v/l/li/1200490000038008)
-
-## Planned implementation
-Proposed baseline: Python 3.11, Streamlit, pypdf, Sentence Transformers, local Chroma with cosine distance, an approved instruction model through an Ollama adapter, Pydantic, pytest and Ruff. JSONL/CSV store manifests and evaluation outputs. Exact dependency/model versions are validated and pinned in Sprint 1.
-
-See the [technical stack and architecture](docs/TECHNICAL_ARCHITECTURE.md) for the system diagram and the [setup guide](docs/SETUP.md) for the implemented retrieval commands. [Scope and decisions](docs/SCOPE_AND_DECISIONS.md) distinguishes implemented behavior from pending work.
-
-## Evaluation targets
-60 questions, including 15 without answers in the corpus. Target >=90% correct sources, >=90% supported answers and >=85% correct abstention. Report raw counts and denominators; keep tuning examples separate from final evaluation. These are targets, not achieved results.
-
-## Data restrictions
-No real patient data, no real Doctoline integration and no clinical decisions. Use approved/public reference documents and fictional patient examples. Never commit secrets or raw local data.
-
-## Final deliverables
-Working prototype, reproducible source/setup instructions, evaluation and limitations, technical report, user guide and final demonstration.
+No real patient data, no clinical decisions and no connection to Doctoline systems.

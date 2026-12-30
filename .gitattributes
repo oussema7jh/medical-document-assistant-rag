@@ -1,0 +1,2 @@
+# Checksums in examples/manifest.jsonl need these files byte for byte.
+examples/documents/* -text

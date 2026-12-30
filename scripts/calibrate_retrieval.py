@@ -6,13 +6,13 @@ import argparse
 import json
 from pathlib import Path
 
-from rag_assistant.calibration import DevelopmentResult, choose_threshold
+from rag_assistant.calibration import calibrate
 from rag_assistant.embeddings import Encoder
 from rag_assistant.retrieval import retrieve
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("questions", type=Path)
     parser.add_argument("index_dir", type=Path)
     parser.add_argument("corpus_version")
@@ -23,38 +23,17 @@ def main() -> None:
         for line in args.questions.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    if not questions or any(q.get("split") != "development" for q in questions):
-        raise ValueError("Calibration accepts development questions only")
     encoder = Encoder()
-    candidates = []
-    for top_k in (3, 5, 8):
-        rows = [
-            DevelopmentResult(
-                q["answerable"],
-                q.get("document_id"),
-                q.get("location"),
-                retrieve(q["question"], args.corpus_version, args.index_dir, encoder, top_k=top_k),
-            )
-            for q in questions
-        ]
-        threshold, counts = choose_threshold(rows)
-        score = (
-            counts["source_correct"] / counts["answerable"]
-            + counts["correct_abstention"] / counts["absent"]
-        ) / 2
-        candidates.append(
-            {"top_k": top_k, "max_distance": threshold, "balanced_score": score, **counts}
-        )
-    chosen = max(
-        candidates, key=lambda row: (row["balanced_score"], row["source_correct"], -row["top_k"])
-    )
     report = {
         "corpus_version": args.corpus_version,
         "encoder": encoder.model_name,
         "revision": encoder.revision,
-        "development_questions": len(questions),
-        "chosen": chosen,
-        "candidates": candidates,
+        **calibrate(
+            questions,
+            lambda question, top_k: retrieve(
+                question, args.corpus_version, args.index_dir, encoder, top_k=top_k
+            ),
+        ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")

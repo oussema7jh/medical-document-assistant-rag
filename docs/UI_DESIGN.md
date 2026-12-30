@@ -1,5 +1,7 @@
 # Interface design
 
+> First design of the interface. The [user guide](USER_GUIDE.md) shows the current screens. The colors below are still used.
+
 The workspace is a reading desk for staff who need to find a passage in the
 approved reference documents. It keeps the question and short answer in the
 main column. Each source heading pairs the document title with its page or

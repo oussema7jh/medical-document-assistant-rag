@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from time import perf_counter
 
-TARGETS = {"citation_accuracy": 0.90, "grounding_accuracy": 0.90, "abstention": 0.85}
+TARGETS = {
+    "citation_accuracy": 0.90,
+    "grounding_accuracy": 0.90,
+    "abstention": 0.85,
+    "supported_of_answerable": 0.90,
+}
 STATUSES = {"answered", "no_answer", "error"}
 
 
@@ -147,6 +152,13 @@ def score_results(questions: list[dict], predictions: list[dict], reviews: list[
         if answered and len(labelled) == len(answered)
         else None,
         "abstention": correct_abstentions / len(absent),
+        # The rubric's stricter reading: refusals on answerable questions count against support.
+        "supported_of_answerable": sum(
+            case["supported"] is True for case in cases if case["answerable"]
+        )
+        / len(answerable)
+        if len(labelled) == len(answered)
+        else None,
     }
     return {
         "counts": {

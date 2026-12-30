@@ -74,6 +74,7 @@ def test_scores_human_review_exact_page_and_true_abstention():
         "citation_accuracy": 43 / 45,
         "grounding_accuracy": 43 / 44,
         "abstention": 14 / 15,
+        "supported_of_answerable": 43 / 45,
     }
     assert result["counts"]["invented_citations"] == 1
     assert result["counts"]["partial_answers"] == 1

@@ -1,10 +1,8 @@
 # Evaluation dataset
 
-**Draft pending corpus alignment and peer review.** This branch preserves Lyna's HAS-based
-question draft. Its six PDF checksums do not match any of the 20 CDC candidate files in
-`data/candidate-manifest.jsonl`. Confirm the approved corpus with Oussema and the supervisor
-before selecting or revising these questions for the final evaluation. Recheck both the
-answerable and no-answer cases whenever the corpus changes.
+**Draft pending approval and peer review.** The questions use six HAS documents. Together with the
+20 CDC documents they form the 26-document corpus in `data/corpus-register.jsonl`. Check every
+no-answer question against all 26 documents before the final evaluation.
 
 | File | Purpose |
 |---|---|
@@ -49,8 +47,8 @@ uv run python scripts/check_against_pdfs.py --pdf-dir path/to/pdfs
 
 ## Retrieval evaluator input
 
-Use the exact approved manifest supplied for the indexed corpus. The exporter compares the
-complete document ID set, versions, and SHA-256 hashes and creates a separate file for each
+Use the exact approved manifest supplied for the indexed corpus. The exporter requires every
+document used by the questions, and compares versions and SHA-256 hashes and creates a separate file for each
 split. The export includes expected answers for human review and versioned primary and
 alternative citations for generated answer scoring. The retrieval-only evaluator measures
 primary document and page retrieval.

@@ -18,6 +18,7 @@ from .generation import (
     build_prompt,
     generate_decision,
 )
+from .grounding import unsupported_reason
 from .retrieval import retrieve
 from .schemas import (
     ERROR_MESSAGE,
@@ -26,6 +27,7 @@ from .schemas import (
     AnswerReason,
     AnswerResponse,
 )
+from .statements import display_text
 
 _logger = logging.getLogger(__name__)
 
@@ -37,6 +39,8 @@ class AnswerRun:
     response: AnswerResponse
     retrieved_chunk_ids: tuple[str, ...] = ()
     prompt_chunk_ids: tuple[str, ...] = ()
+    # Why a written answer was replaced by the source text, or None when it was kept.
+    fallback_reason: str | None = None
 
 
 class AnswerPipeline:
@@ -130,12 +134,20 @@ class AnswerPipeline:
         except UnsupportedExcerpt:
             return failure("ungrounded_answer")
 
+        fallback = unsupported_reason(
+            result.answer,
+            [citation.supporting_excerpt for citation in citations],
+            [citation.document_title for citation in citations],
+        )
+        if fallback is None and any(citation.partial for citation in citations):
+            fallback = "partial"
         response = AnswerResponse(
             **request,
             status="answered",
-            answer="\n\n".join(
-                " ".join(citation.supporting_excerpt.split()) for citation in citations
-            ),
+            answer=result.answer
+            if fallback is None
+            else "\n\n".join(display_text(citation.supporting_excerpt) for citation in citations),
+            mode="written" if fallback is None else "verbatim",
             citations=citations,
         )
-        return AnswerRun(response, retrieved_ids, prompt_ids)
+        return AnswerRun(response, retrieved_ids, prompt_ids, fallback)
