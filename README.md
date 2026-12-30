@@ -67,6 +67,7 @@ The [evaluation guide](docs/EVALUATION_GUIDE.md) gives the remaining steps in or
 
 ## Documentation
 
+- [Run the project in VS Code](docs/RUN_IN_VSCODE.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Setup and configuration](docs/SETUP.md)
 - [Evaluation guide](docs/EVALUATION_GUIDE.md)
