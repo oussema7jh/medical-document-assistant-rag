@@ -1,37 +1,53 @@
-# Technical report draft
+# Technical report
 
-## Purpose and scope
+**Prototype — not for medical use.**
 
-This academic prototype is intended to answer staff reference questions using only an approved, versioned infection prevention and control corpus. It is **not for medical use**. It does not process real patient data or connect to Doctoline systems. See [scope and decisions](SCOPE_AND_DECISIONS.md) and the original [technical architecture](TECHNICAL_ARCHITECTURE.md).
+## Purpose
 
-## Implemented retrieval flow
+The assistant answers staff questions from 20 to 30 approved documents, cites the document and page,
+and declines when the evidence is missing. Everything runs on one computer.
 
-1. Validate a JSONL manifest, approval status, file type, file size and SHA-256 checksum. Reject duplicate content and unapproved records.
-2. Extract PDF text page by page with 1-based page numbers. Flag blank/scanned or failed pages. Extract UTF-8 TXT and preserve line ranges.
-3. Split text within its source page into stable-ID overlapping chunks. Record document ID, document version, source location and corpus version.
-4. Encode passages with the pinned multilingual E5 model and required `passage:` prefix. Reject inputs beyond the model's 512-token limit.
-5. Build a versioned persistent Chroma collection with explicit cosine distance. Verify the count; delete failed new collections without changing older versions.
-6. Encode questions with `query:`, retrieve top-k chunks, verify encoder/corpus identity and optionally apply a development-calibrated distance threshold.
+## Design
 
-The implemented modules are in `src/rag_assistant/`. Commands and reproducible setup are in [SETUP.md](SETUP.md). The 20 downloaded CDC PDFs are registered as **candidates** in `data/candidate-manifest.jsonl`; raw PDFs are ignored by Git. The course/supervisor must review and approve exact documents before an operational index is built.
+| Step | Module | Main decision |
+|---|---|---|
+| Read | `ingestion.py` | Page by page; SHA-256 checked; pages without text reported |
+| Split | `statements.py`, `chunking.py` | 300 encoder tokens, 50 overlap, cuts between statements |
+| Index | `embeddings.py`, `index.py` | Multilingual E5, Chroma, cosine distance, one collection per version |
+| Search | `retrieval.py`, `calibration.py` | Top 3, 5 or 8 and a limit chosen on development questions |
+| Answer | `generation.py` | Local Ollama model returns extracts and a short answer as JSON |
+| Verify | `citations.py`, `grounding.py` | Extracts must exist; the answer must agree with them |
+| Show | `app.py`, `library.py` | Ask, documents, evaluation and help screens |
 
-## Validation performed
+### Complete quotations
 
-- Six deterministic tests passed for TXT line references and checksum failure, scanned/blank PDF flagging, manifest approval and duplicate checks, stable page-local chunk IDs, persistent Chroma reload, cross-version protection and threshold selection.
-- Ruff passed.
-- A real pinned E5 model produced a 384-dimensional query vector and retrieved the expected synthetic source from a persisted Chroma index.
-- The 20 candidate PDFs were downloaded with PDF signatures and SHA-256 checksums. Page counts range from 4 to 241; a preliminary text extraction found no fully blank pages. Human source-to-text comparison remains necessary.
+PDF text breaks lines anywhere. The program therefore groups text into statements that end at
+sentence punctuation, a list item or a heading. When unsure, it keeps two statements together. Each
+quotation is widened to its full statement, and a list item keeps its introduction. A quotation whose
+beginning or end was cut away is refused.
 
-## Evaluation protocol and current results
+### Checked answers
 
-Use separate development questions to compare chunk size 200/300/400, top-k 3/5/8, and select the distance threshold. Freeze corpus, encoder revision, index and settings before opening the final 60-question set. The final set is planned as 45 answerable and 15 absent questions. Report raw counts and denominators for retrieval source recall, generated citation accuracy, answer grounding, answer coverage, correct abstention and latency. Keep original and rerun outputs distinct.
+A written answer is displayed only if its numbers, units and words appear in the extracts, and if
+negations and conditions agree. Otherwise the exact extract is displayed. The rules are strict: some
+correct answers will be shown as source text.
 
-**No final performance result is claimed.** The final question set, Lyna's generation/citation/UI modules, approved corpus and supervisor rubric are not present in this branch. Citation accuracy and grounding require generated answers plus human review; retrieval recall alone is not a substitute.
+## Tests
 
-## Remaining integration and limitations
+The suite covers extraction, chunk boundaries, quotations, written answers, failures of the model,
+document import, the interface and the scoring tools. One test places a warning at 65 positions
+around a chunk boundary and confirms that its negation is never lost. Tests use stand-in models.
 
-- Obtain approval of corpus and rubric; review superseded or conflicting CDC editions and PDF text against originals.
-- Integrate generation, citation validation and interface changes after teammate PRs and peer review.
-- Calibrate and evaluate on actual questions; fix failures and rerun without overwriting raw results.
-- Verify a clean installation, end-to-end demo and report review before release.
-- Complete two timed rehearsals with both team members, speaking roles, jury questions, backup demo and final submission checklist. These are team actions and cannot be verified from code alone.
+## Results
+
+**The quality targets have not been measured.** The corpus must first be approved and the questions
+reviewed. See the [evaluation guide](EVALUATION_GUIDE.md).
+
+## Limits
+
+- The checks compare words. They cannot tell whether an extract answers the question.
+- A sentence that continues on the next page may be incomplete.
+- Tables lose their columns in PDF extraction. Long ones are shown in part, with a warning.
+- Scanned pages are reported but not read.
+- An answer in another language than the document is replaced by the source text.
+- The application cannot know whether a newer edition of a document exists.

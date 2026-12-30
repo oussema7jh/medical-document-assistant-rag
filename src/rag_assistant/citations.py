@@ -11,6 +11,7 @@ from .generation import ExcerptSelection
 from .ingestion import load_manifest
 from .retrieval import Hit
 from .schemas import Citation
+from .statements import complete_excerpt
 
 
 class InvalidSource(ValueError):
@@ -62,7 +63,13 @@ class SourceRegistry:
                     and parsed.password is None
                 ):
                     source_url = url
-        return {"document_title": record["title"], "source_url": source_url, **location}
+        notice = record.get("notice")
+        return {
+            "document_title": record["title"],
+            "source_url": source_url,
+            "notice": notice.strip() if isinstance(notice, str) and notice.strip() else None,
+            **location,
+        }
 
     def validate(self, hits: Sequence[Hit]) -> None:
         for hit in hits:
@@ -78,34 +85,29 @@ class SourceRegistry:
             hit = hits.get(selection.chunk_id)
             if hit is None:
                 raise UnknownCitation("The excerpt references an ID outside the prompt")
-            original = _source_excerpt(selection.quote, hit.text)
-            if original is None:
+            excerpt = complete_excerpt(
+                selection.quote, hit.text, cut_start=hit.cut_start, cut_end=hit.cut_end
+            )
+            if excerpt is None:
                 raise UnsupportedExcerpt("The selected quote is not a complete source excerpt")
-            key = (hit.document_id, hit.version, hit.location, " ".join(original.split()))
+            location, metadata = hit.location, self._metadata(hit)
+            if "line_start" in metadata:
+                first = metadata["line_start"] + hit.text.count("\n", 0, excerpt.start)
+                last = metadata["line_start"] + hit.text.count("\n", 0, excerpt.end)
+                location = f"lines {first}-{last}"
+                metadata.update(line_start=first, line_end=last)
+            key = (hit.document_id, hit.version, location, " ".join(excerpt.text.split()))
             if key not in seen:
                 citations.append(
                     Citation(
                         chunk_id=hit.chunk_id,
                         document_id=hit.document_id,
                         document_version=hit.version,
-                        location=hit.location,
-                        supporting_excerpt=original,
-                        **self._metadata(hit),
+                        location=location,
+                        supporting_excerpt=excerpt.text,
+                        partial=excerpt.partial,
+                        **metadata,
                     )
                 )
                 seen.add(key)
         return tuple(citations)
-
-
-def _source_excerpt(quote: str, passage: str) -> str | None:
-    # PDF layout whitespace may differ in the model's copy. Preserve the actual source text.
-    pattern = r"\s+".join(re.escape(word) for word in quote.split())
-    for match in re.finditer(pattern, passage):
-        before = passage[: match.start()].rstrip()
-        after = passage[match.end() :]
-        if before and (not passage[match.start() - 1].isspace() or before[-1] not in ".!?"):
-            continue
-        if after and (not after[0].isspace() or match[0][-1] not in ".!?"):
-            continue
-        return match[0]
-    return None

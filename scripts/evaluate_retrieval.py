@@ -9,6 +9,7 @@ import statistics
 import time
 from pathlib import Path
 
+from rag_assistant.calibration import same_place
 from rag_assistant.embeddings import Encoder
 from rag_assistant.retrieval import retrieve
 
@@ -50,8 +51,8 @@ def main() -> None:
         )
         elapsed = (time.perf_counter() - started) * 1000
         expected = q.get("document_id"), q.get("location")
-        correct = (
-            any((h.document_id, h.location) == expected for h in hits) if q["answerable"] else False
+        correct = q["answerable"] and any(
+            h.document_id == expected[0] and same_place(expected[1], h.location) for h in hits
         )
         rows.append(
             {

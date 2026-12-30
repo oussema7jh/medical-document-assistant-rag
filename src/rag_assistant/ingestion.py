@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -15,6 +16,20 @@ class PageRecord:
     location: str
     text: str
     status: str = "ok"
+
+
+_SYMBOLS = "\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ue000-\uf8ff\ufffd"
+
+
+def repair_symbols(text: str) -> str:
+    """Restore list markers that PDF fonts expose as control or private-use characters.
+
+    Words, numbers and punctuation are never changed.
+    """
+    text = re.sub(rf"(?m)^[^\S\n]*[{_SYMBOLS}]+[^\S\n]*", "• ", text)
+    text = re.sub(rf"[{_SYMBOLS}]+", " ", text)
+    # Some files put the marker alone on its line, above the item.
+    return re.sub(r"(?m)^[^\S\n]*([•▪◦‣●○■□➔➢✓])[^\S\n]*\n(?=[^\S\n]*\S)", r"\1 ", text)
 
 
 def load_manifest(path: Path) -> list[dict]:
@@ -75,7 +90,7 @@ def extract_document(
     pages = []
     for number, page in enumerate(reader.pages, 1):
         try:
-            text = page.extract_text() or ""
+            text = repair_symbols(page.extract_text() or "")
             status = "ok" if text.strip() else "empty_or_scanned"
         except Exception as exc:  # noqa: BLE001 - report per-page parser failures without losing page numbers
             text, status = "", f"extraction_error: {type(exc).__name__}"

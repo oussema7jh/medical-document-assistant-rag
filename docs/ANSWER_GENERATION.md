@@ -1,5 +1,7 @@
 # Grounded answers and citations
 
+> First version, which showed extracts only. The model now also writes a short checked answer: see the [technical report](TECHNICAL_REPORT.md).
+
 The pipeline asks a local model to select up to two verbatim excerpts from an approved corpus.
 It displays the excerpts with the document title, edition, and PDF page or TXT line range.
 It returns “I could not find this in the documents.” when there is no usable evidence.

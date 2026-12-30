@@ -1,5 +1,7 @@
 # Answer evaluation
 
+> Start with the [evaluation guide](EVALUATION_GUIDE.md). This page keeps the scoring details.
+
 Use the 60 held-out questions only after Oussema reviews the expected answers and absent cases and the team freezes the approved corpus, index, local model and development-calibrated settings. Complete the run against that single configuration. Keep raw outputs for any later rerun under a new filename.
 
 ## Run

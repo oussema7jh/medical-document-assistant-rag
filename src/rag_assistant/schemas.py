@@ -47,6 +47,10 @@ class Citation(BaseModel):
     location: NonEmptyText
     source_url: str | None = None
     supporting_excerpt: NonEmptyText
+    # The extract is part of a longer table or list, so the reader should open the page.
+    partial: bool = False
+    # A warning recorded with the document, for example that its publisher suspended it.
+    notice: NonEmptyText | None = None
     page_number: PositiveInt | None = None
     line_start: PositiveInt | None = None
     line_end: PositiveInt | None = None
@@ -72,6 +76,8 @@ class AnswerResponse(BaseModel):
     status: AnswerStatus
     answer: NonEmptyText
     citations: tuple[Citation, ...] = ()
+    # "written" is a checked summary; "verbatim" repeats the source text.
+    mode: Literal["written", "verbatim"] = "verbatim"
     reason: AnswerReason | None = None
     corpus_version: NonEmptyText
     request_id: NonEmptyText

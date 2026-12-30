@@ -17,6 +17,8 @@ class Hit:
     version: str
     location: str
     distance: float
+    cut_start: bool = False
+    cut_end: bool = False
 
 
 def retrieve(
@@ -59,7 +61,14 @@ def retrieve(
         if max_distance is None or distance <= max_distance:
             hits.append(
                 Hit(
-                    chunk_id, text, meta["document_id"], meta["version"], meta["location"], distance
+                    chunk_id,
+                    text,
+                    meta["document_id"],
+                    meta["version"],
+                    meta["location"],
+                    distance,
+                    bool(meta.get("cut_start", False)),
+                    bool(meta.get("cut_end", False)),
                 )
             )
     return hits

@@ -15,3 +15,10 @@ data/evaluation-results/
 *.faiss
 .DS_Store
 Thumbs.db
+data/library/
+data/manifest.jsonl
+data/demo/
+data/demo-offline/
+data/review/
+data/development.jsonl
+data/final-questions.jsonl

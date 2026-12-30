@@ -126,7 +126,8 @@ def test_text_excerpt_has_lines_and_no_pdf_page(make_pipeline):
         model, [hit], manifest_overrides={"filename": "orientation.txt", "source_url": ""}
     ).answer(QUESTION)
     (citation,) = response.citations
-    assert (citation.page_number, citation.line_start, citation.line_end) == (None, 7, 8)
+    assert (citation.page_number, citation.line_start, citation.line_end) == (None, 7, 7)
+    assert citation.location == "lines 7-7"
     assert citation.source_url is None
 
 
@@ -139,7 +140,7 @@ def test_text_excerpt_has_lines_and_no_pdf_page(make_pipeline):
         ('{"status":"no_answer","excerpts":[]}', "insufficient_evidence"),
         (decision("made-up-id"), "invalid_citation"),
         (decision(quote="The meeting starts at eight."), "ungrounded_answer"),
-        (decision(quote="meeting starts at nine."), "ungrounded_answer"),
+        (decision(quote="eeting starts at nine."), "ungrounded_answer"),
     ],
 )
 def test_invalid_insufficient_or_unsupported_output_abstains(make_pipeline, model_output, reason):
@@ -247,3 +248,52 @@ def test_ollama_rejects_remote_alias_and_incomplete_output(monkeypatch):
     monkeypatch.setattr(model, "_request", incomplete)
     with pytest.raises(InvalidModelOutput):
         model.complete([], {})
+
+
+def answered(answer, quote=QUOTE):
+    return json.dumps(
+        {
+            "status": "answered",
+            "excerpts": [{"chunk_id": HIT.chunk_id, "quote": quote}],
+            "answer": answer,
+        }
+    )
+
+
+def test_checked_written_answer_is_shown(make_pipeline):
+    run = make_pipeline(FakeModel(answered("It starts at nine: the meeting."))).answer_with_trace(
+        QUESTION
+    )
+    # "starts" and "meeting" come from the source, so the wording is accepted.
+    assert (run.response.mode, run.fallback_reason) == ("written", None)
+    assert run.response.answer == "It starts at nine: the meeting."
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        ("", "empty"),
+        ("The meeting starts at 10.", "number"),
+        ("The meeting never starts at nine.", "negation"),
+        ("The meeting starts at nine in Paris with coffee.", "wording"),
+    ],
+)
+def test_unsupported_written_answer_becomes_source_text(make_pipeline, answer, reason):
+    run = make_pipeline(FakeModel(answered(answer))).answer_with_trace(QUESTION)
+    assert run.fallback_reason == reason
+    assert (run.response.mode, run.response.answer) == ("verbatim", QUOTE)
+
+
+def test_shortened_quote_is_completed(make_pipeline):
+    response = make_pipeline(FakeModel(answered("", "starts at nine."))).answer(QUESTION)
+    assert response.answer == QUOTE
+
+
+def test_suspended_document_carries_its_notice(make_pipeline):
+    pipeline = make_pipeline(FakeModel(decision()), manifest_overrides={"notice": "Suspended."})
+    assert pipeline.answer(QUESTION).citations[0].notice == "Suspended."
+
+
+def test_prompt_has_room_for_eight_full_passages():
+    hits = [Hit(str(i) * 24, f"{i} " + "word " * 300, "d", "1", "page 1", 0.1) for i in range(8)]
+    assert len(build_prompt(QUESTION, hits).hits) == 8

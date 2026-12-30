@@ -1,7 +1,7 @@
 # Technical plan and system architecture
 Medical Document Assistant Using RAG — Doctoline Project 05
 
-**Status:** proposed implementation baseline, not implemented or benchmarked yet.
+**Status:** original plan of 1 November 2026, kept for reference. The [technical report](TECHNICAL_REPORT.md) describes the application as built.
 **Schedule:** 2 November–13 December 2026.
 **Integration owner:** Oussema Braham. **Generation/UI owner:** Lina.
 **Task tracker:** https://app.clickup.com/1200490000005648/v/l/li/1200490000038008

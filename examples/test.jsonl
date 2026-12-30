@@ -1,0 +1,13 @@
+{"id": "test-01", "split": "example", "question": "When do staff review the printed visitor register?", "answerable": true, "document_id": "visitor-policy", "location": "page 2", "expected_answer": "08:30"}
+{"id": "test-02", "split": "example", "question": "How many visitors may be at the bedside?", "answerable": true, "document_id": "visitor-policy", "location": "page 1", "expected_answer": "Two"}
+{"id": "test-03", "split": "example", "question": "How long should hands be rubbed with alcohol solution?", "answerable": true, "document_id": "hand-hygiene", "location": "page 1", "expected_answer": "30 s"}
+{"id": "test-04", "split": "example", "question": "Which items must be removed before washing hands?", "answerable": true, "document_id": "hand-hygiene", "location": "page 2", "expected_answer": "The list"}
+{"id": "test-05", "split": "example", "question": "When should a sharps container be closed?", "answerable": true, "document_id": "waste-sorting", "location": "page 2", "expected_answer": "Three quarters full"}
+{"id": "test-06", "split": "example", "question": "Within how many hours must an injury be reported?", "answerable": true, "document_id": "sharps-injury", "location": "page 2", "expected_answer": "24 hours"}
+{"id": "test-07", "split": "example", "question": "Should staff squeeze the wound to make it bleed?", "answerable": true, "document_id": "sharps-injury", "location": "page 1", "expected_answer": "No"}
+{"id": "test-08", "split": "example", "question": "When are curtains replaced?", "answerable": true, "document_id": "room-cleaning", "location": "page 2", "expected_answer": "Every three months"}
+{"id": "test-09", "split": "example", "question": "Can staff shake used linen in the room?", "answerable": true, "document_id": "linen-handling", "location": "page 1", "expected_answer": "No"}
+{"id": "test-10", "split": "example", "question": "Who receives the report of a lost access card?", "answerable": true, "document_id": "building-access", "location": "lines 6-6", "expected_answer": "Security"}
+{"id": "test-11", "split": "example", "question": "Which vaccine is recommended for new employees?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}
+{"id": "test-12", "split": "example", "question": "What is the password of the wireless network?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}
+{"id": "test-13", "split": "example", "question": "Who repairs a broken printer?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}

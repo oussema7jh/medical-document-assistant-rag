@@ -44,7 +44,13 @@ def main() -> None:
                 for line in args.pages.read_text(encoding="utf-8").splitlines()
                 if line.strip()
             ]
-            chunks = chunk_records(pages, args.corpus_version, size=args.size, overlap=args.overlap)
+            chunks = chunk_records(
+                pages,
+                args.corpus_version,
+                size=args.size,
+                overlap=args.overlap,
+                count=encoder.count_tokens,
+            )
             result = build_index(chunks, encoder, args.index_dir, args.corpus_version)
             result.update(
                 {"size": args.size, "overlap": args.overlap, "model_max_tokens": encoder.max_tokens}

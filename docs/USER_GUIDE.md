@@ -1,34 +1,52 @@
-# Medical Document Assistant user guide
+# User guide
 
-**Prototype — not for medical use.** Use approved reference documents. Keep patient records, credentials and other private information out of files and questions.
+**Prototype — not for medical use.** Never enter patient names or other personal details.
 
-## Open the assistant
+## Ask a question
 
-Follow the local [setup guide](SETUP.md). The operator supplies the approved manifest, an index and development-set calibration for the same corpus version, and the approved local Ollama model. Run `uv run --locked streamlit run app.py` and open the local URL shown in the terminal. In the **Approved corpus** sidebar, select the version you intend to search.
+1. Open the **Ask** tab and write one question. Name the population when it matters, for example
+   "adult" or "child".
+2. Select **Search documents**.
+3. Read the answer, then the extract under **Sources**.
+4. Select **Open source document** to read the page, when a link is available.
+5. Select **Save answer and sources** to keep a text copy.
 
-## Import approved documents
+![Answer with its source](images/answer.png)
 
-1. Open **Import approved documents**.
-2. Choose the approved PDF or UTF-8 TXT files whose names and contents match the configured manifest. The assistant checks each file against its registered checksum.
-3. Enter a new corpus version and select **Build index**. Review the result and any extraction warnings. The current approved index stays available if the build fails.
-4. Calibrate the newly built version against the development set using the setup guide before enabling questions against it.
+The line under the answer tells you what you are reading:
 
-## Ask a question and check the sources
+| Message | Meaning |
+|---|---|
+| Short answer checked against the extracts below | The model wrote the sentence; numbers, units, conditions and wording match the extracts |
+| Exact text from the document | The written answer failed a check, so the source text is shown |
+| This extract belongs to a longer table or list | Open the page before using the information |
+| A note about the document | For example, its publisher has suspended it |
 
-1. Enter one focused reference question and select **Search documents**. Include any qualifiers, such as a document edition or applicable setting.
-2. Read the answer, then open the entries under **Sources**. Each shows the document title, edition, page or text line range, and excerpt. Use **Open source document** when the approved manifest includes a public link.
-3. Check the excerpt and the original edition for conditions that matter to the question.
+## When there is no answer
 
-## No answer and errors
+"I could not find this in the documents" means that no reliable evidence was found. Name the topic or
+document more precisely, or read the original document. It does not prove that the information is
+absent.
 
-**I could not find this in the documents.** The assistant could not verify an answer from the selected corpus. Check the version, rephrase the question with a specific topic, or consult the original approved documents directly.
+![No answer](images/no-answer.png)
 
-| Message or symptom | What to do |
-| --- | --- |
-| A file is rejected | Check its filename, extension, size and checksum against the approved manifest. Ask the corpus operator about a different edition. |
-| The index reports pages with no usable text | Review the original pages. The PDF reader may need a text-based edition for scanned material. |
-| Search is unavailable | Choose a version with a valid index and matching calibration, then check the approved manifest and configured model. |
-| The local model is unavailable or times out | Check that the approved Ollama model is loaded and Ollama is running. Retry after the service is ready. |
-| A technical error persists | Share the request ID with the operator. Keep question and document contents out of error reports. |
+## Add documents
 
-See the [demo rehearsal instructions](DEMO_RUNBOOK.md) for a repeatable walkthrough.
+1. Open **Documents** and choose PDF or TXT files, up to 20 MB each.
+2. Check the title, and enter the edition or date.
+3. Enter the name of the person approving the documents, and tick the confirmation.
+4. Select **Add and index**. You can ask questions as soon as it finishes.
+
+![Adding a document](images/documents.png)
+
+If a file is rejected, your current documents stay available. Pages without readable text are listed;
+scanned pages must be converted to text before they can be searched.
+
+## Problems
+
+| Message | What to do |
+|---|---|
+| No answer model found | Start Ollama and install a local model |
+| The answer model took too long | Ask again, or choose a smaller model |
+| This corpus has not been calibrated | Answers work, but "no answer" may be less reliable |
+| The document index could not be searched | Open **Documents** and select **Rebuild index** |

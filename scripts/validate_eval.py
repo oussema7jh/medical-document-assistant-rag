@@ -148,9 +148,14 @@ def verify_approved_manifest(path: Path, documents: dict) -> None:
 
     approved = load_manifest(path)
     by_id = {entry["document_id"]: entry for entry in approved}
-    if len(by_id) != len(approved) or set(by_id) != set(documents):
+    if len(by_id) != len(approved) or not set(documents) <= set(by_id):
         raise ValueError(
-            "Approved corpus document IDs differ from the dataset corpus; revalidate all rows"
+            "The approved corpus lacks documents used by the questions; revalidate all rows"
+        )
+    if extra := len(by_id) - len(documents):
+        print(
+            f"The corpus has {extra} more document(s) than the questions use. Check that none of "
+            "them answers a no-answer question."
         )
     for document_id, draft in documents.items():
         selected = by_id[document_id]

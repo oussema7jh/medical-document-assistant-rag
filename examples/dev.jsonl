@@ -1,0 +1,9 @@
+{"id": "dev-01", "split": "development", "question": "What are the visiting hours on the wards?", "answerable": true, "document_id": "visitor-policy", "location": "page 1", "expected_answer": "14:00 to 19:00"}
+{"id": "dev-02", "split": "development", "question": "Which bags are used for infectious waste?", "answerable": true, "document_id": "waste-sorting", "location": "page 1", "expected_answer": "Yellow bags"}
+{"id": "dev-03", "split": "development", "question": "How often are shared bathrooms cleaned?", "answerable": true, "document_id": "room-cleaning", "location": "page 1", "expected_answer": "Three times a day"}
+{"id": "dev-04", "split": "development", "question": "When is clean linen delivered to each ward?", "answerable": true, "document_id": "linen-handling", "location": "page 2", "expected_answer": "Monday, Thursday"}
+{"id": "dev-05", "split": "development", "question": "What temperature must the medicine refrigerator keep?", "answerable": true, "document_id": "cold-chain", "location": "page 1", "expected_answer": "2 to 8 °C"}
+{"id": "dev-06", "split": "development", "question": "When does the car park gate close?", "answerable": true, "document_id": "building-access", "location": "lines 7-7", "expected_answer": "22:00"}
+{"id": "dev-07", "split": "development", "question": "Where should staff submit a travel claim?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}
+{"id": "dev-08", "split": "development", "question": "What is the menu of the cafeteria today?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}
+{"id": "dev-09", "split": "development", "question": "How many holiday days do nurses receive?", "answerable": false, "document_id": null, "location": null, "expected_answer": null}

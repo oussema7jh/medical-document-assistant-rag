@@ -11,5 +11,8 @@ font = "sans-serif"
 address = "127.0.0.1"
 maxUploadSize = 20
 
+[client]
+toolbarMode = "minimal"
+
 [browser]
 gatherUsageStats = false
