@@ -146,6 +146,42 @@ def split_statements(text: str) -> list[Statement]:
     return statements
 
 
+def _introductions(text: str, statements: list[Statement]) -> list[int | None]:
+    """Find the introduction of each list item, also after an item that contains full sentences."""
+    leads: list[int | None] = []
+    for number, statement in enumerate(statements):
+        lead = statement.lead
+        if statement.is_item and lead is None and number:
+            earlier = number - 1
+            while earlier >= 0 and not statements[earlier].is_item:
+                earlier -= 1
+            if earlier == number - 1:
+                lead = leads[earlier]
+            elif (
+                earlier < 0 or "\n" in text[statements[earlier].end : statements[earlier + 1].start]
+            ):
+                lead = number - 1
+            else:
+                # The sentences between the two items only explain the first one.
+                lead = leads[earlier]
+        leads.append(lead)
+    return leads
+
+
+def _restrictions(text: str) -> list[str]:
+    """Return the lines that contain a negation or a condition, each with the line after it."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    kept = {
+        near
+        for i, line in enumerate(lines)
+        if NEGATION.search(line)
+        or QUALIFIER.search(line)
+        or re.search(r"\bnon\b", line, re.IGNORECASE)
+        for near in (i, i + 1)
+    }
+    return [line for i, line in enumerate(lines) if i in kept]
+
+
 def _line_window(text: str, start: int, end: int, low: int, high: int) -> tuple[int, int] | None:
     """Take the quoted lines and two lines either side, when the text before them is available."""
     lines = [match.span() for match in re.finditer(r"[^\n]+", text[low:high])]
@@ -162,24 +198,39 @@ def complete_excerpt(
 ) -> Excerpt | None:
     """Locate a verbatim quote and widen it to the full statement that contains it.
 
-    None means that the quote is absent, or that its beginning or end is missing from the passage.
+    None means that the quote is absent, that its beginning or end is missing from the passage, or
+    that it appears in several statements, so that nobody can tell which one was meant.
     """
     words = quote.split()
     if not words:
         return None
     pattern = r"(?<!\w)" + r"\s+".join(re.escape(word) for word in words) + r"(?!\w)"
-    match = re.search(pattern, passage) or re.search(pattern, passage, re.IGNORECASE)
-    if match is None:
+    matches = list(re.finditer(pattern, passage)) or list(
+        re.finditer(pattern, passage, re.IGNORECASE)
+    )
+    if not matches:
         return None
+    match = matches[0]
     statements = split_statements(passage)
+    leads = _introductions(passage, statements)
+    places = {
+        " ".join(passage[s.start : s.end].split())
+        for other in matches
+        for s in statements
+        if s.start < other.end() and s.end > other.start()
+    }
     inside = [
         i for i, s in enumerate(statements) if s.start < match.end() and s.end > match.start()
     ]
-    if not inside:
+    if not inside or len(places) > len(inside):
         return None
     first, last = statements[inside[0]], statements[inside[-1]]
     # An introduction such as "Remove these items:" says nothing without its list.
-    introduced = [s for s in statements if s.lead == inside[-1]]
+    introduced = [
+        s
+        for s, lead in zip(statements, leads, strict=True)
+        if lead == inside[-1] and passage[last.end - 1] not in ".!?…"
+    ]
     if introduced:
         last = introduced[-1]
     # A list that goes on in the next chunk still ends with a complete item.
@@ -188,10 +239,11 @@ def complete_excerpt(
     shortened = bool(introduced) and list_continues
     start, end = first.start, last.end
 
-    lead = statements[first.lead] if first.lead is not None else None
+    position = leads[inside[0]]
+    lead = statements[position] if position is not None else None
     opening = lead or first
     # The introduction of a list, such as "Do not use:", belongs to each of its items.
-    orphan = first.is_item and lead is None and all(s.is_item for s in statements[: inside[0]])
+    orphan = first.is_item and lead is None
     if orphan and cut_start:
         return None
     if statements[0] == opening:
@@ -203,10 +255,19 @@ def complete_excerpt(
     if touches_cut or end - start > MAX_STATEMENT_LENGTH:
         if touches_cut and "\n" not in passage[start:end]:
             return None
+        if len(matches) > 1:
+            return None
         window = _line_window(passage, match.start(), match.end(), start, end)
         if window is None or (cut_end and last == statements[-1] and window[1] >= end):
             return None
-        return Excerpt(passage[slice(*window)].strip(), *window, partial=True)
+        # Lines left out may hold the "Do not" or the condition that governs the quoted lines.
+        before = _restrictions(passage[opening.start : window[0]])
+        after = _restrictions(passage[window[1] : end])
+        parts = [*before, *(["[…]"] if before else []), passage[slice(*window)].strip()]
+        value = "\n".join([*parts, *(["[…]"] if after else []), *after])
+        if len(value) > 2 * MAX_STATEMENT_LENGTH:
+            return None
+        return Excerpt(value, *window, partial=True)
     if lead is None:
         return Excerpt(passage[start:end], start, end, partial=orphan or shortened)
     if end - lead.start <= MAX_STATEMENT_LENGTH:

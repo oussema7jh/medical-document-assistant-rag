@@ -46,7 +46,8 @@ model approved for the project.
 1. The local model picks extracts and writes one or two sentences.
 2. Code confirms that each extract is on the cited page and completes any cut sentence. "Give
    codeine…" becomes "Do **not** give codeine…" again.
-3. Code compares numbers, units, conditions, negations and wording with the extracts.
+3. Code compares each sentence of the answer with the statement it comes from: numbers and their
+   order, units, negations, limits such as "under twelve", conditions and wording.
 4. If a check on the written answer fails, the exact source text is shown instead.
 
 These checks do not prove that the extract answers the question. A person must open the source.
@@ -70,7 +71,7 @@ The [evaluation guide](docs/EVALUATION_GUIDE.md) gives the remaining steps in or
 - [Setup and configuration](docs/SETUP.md)
 - [Evaluation guide](docs/EVALUATION_GUIDE.md)
 - [Technical report](docs/TECHNICAL_REPORT.md)
-- [Demonstration](docs/DEMO_RUNBOOK.md): [slides](docs/demo/medical-document-assistant.pptx) and [video](docs/demo/medical-document-assistant-demo.mp4)
+- [Demonstration](docs/DEMO_RUNBOOK.md): [slides](docs/demo/medical-document-assistant.pptx), [3D presentation](docs/demo/medical-document-assistant-3d.html) (download it with the video, then open it in a browser) and [video](docs/demo/medical-document-assistant-demo.mp4)
 - [Contribution workflow](CONTRIBUTING.md)
 
 ## Team

@@ -125,7 +125,10 @@ def apply_review(path: Path) -> tuple[int, list[str]]:
             if decision.get("decision") == "correct":
                 row.update(status="reviewed", reviewed_by=reviewer)
                 accepted += 1
-            elif row["status"] != "reviewed":
+                continue
+            if decision.get("decision") == "wrong":
+                row.update(status="draft_pending_review", reviewed_by=None)
+            if row["status"] != "reviewed":
                 state = "needs a change" if decision.get("decision") else "not reviewed"
                 pending.append(f"{row['question_id']}: {state}. {decision.get('note', '')}".strip())
         (DATA / f"{split}.jsonl").write_text(

@@ -24,12 +24,14 @@ and declines when the evidence is missing. Everything runs on one computer.
 PDF text breaks lines anywhere. The program therefore groups text into statements that end at
 sentence punctuation, a list item or a heading. When unsure, it keeps two statements together. Each
 quotation is widened to its full statement, and a list item keeps its introduction. A quotation whose
-beginning or end was cut away is refused.
+beginning or end was cut away, or that appears in two different statements, is refused.
 
 ### Checked answers
 
 A written answer is displayed only if its numbers, units and words appear in the extracts, and if
-negations and conditions agree. Otherwise the exact extract is displayed. The rules are strict: some
+each sentence agrees with the statement it comes from. Every negation, limit and condition of that
+statement must be kept with its words, and numbers must keep their order. Otherwise the exact extract
+is displayed. The rules are strict: some
 correct answers will be shown as source text.
 
 ## Tests

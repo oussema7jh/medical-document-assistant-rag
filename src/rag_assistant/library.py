@@ -182,7 +182,8 @@ def add_documents(
         raise ValueError(
             f"{Path(exc.filename).name} already exists in the library folder."
         ) from exc
-    except Exception:
+    # Streamlit stops a script with an exception that does not derive from Exception.
+    except BaseException:
         for path in written:
             path.unlink(missing_ok=True)
         raise

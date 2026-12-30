@@ -69,6 +69,6 @@ def build_index(
         }
         (index_dir / f"{name}.json").write_text(json.dumps(build, indent=2), encoding="utf-8")
         return build
-    except Exception:
+    except BaseException:
         client.delete_collection(name)
         raise
