@@ -73,6 +73,41 @@ def test_failed_index_keeps_the_previous_library(tmp_path):
         add_documents([LIFT], "Ana", manifest, library, index, KeywordEncoder())
 
 
+def test_interrupted_import_can_be_tried_again(tmp_path):
+    manifest, library, index = places(tmp_path)
+
+    # Streamlit stops a script with an exception that does not derive from Exception.
+    class Interrupted(BaseException):
+        pass
+
+    def stop(_):
+        raise Interrupted
+
+    with pytest.raises(Interrupted):
+        add_documents([LIFT], "Ana", manifest, library, index, KeywordEncoder(), progress=stop)
+    assert not list(library.glob("*")) and not available_versions(index)
+    assert add_documents([LIFT], "Ana", manifest, library, index, KeywordEncoder()).documents == 1
+
+
+def test_wrong_decision_withdraws_an_earlier_review(tmp_path, monkeypatch):
+    review = script("review_questions")
+    monkeypatch.setattr(review, "DATA", tmp_path)
+    for name in ("dev.jsonl", "dev.csv", "test.jsonl", "test.csv"):
+        (tmp_path / name).write_bytes((ROOT / "data" / "eval" / name).read_bytes())
+
+    def decide(decision):
+        path = tmp_path / "review.json"
+        questions = {"T-010": {"decision": decision, "note": ""}}
+        path.write_text(json.dumps({"reviewer": "Ana", "questions": questions}), encoding="utf-8")
+        accepted, pending = review.apply_review(path)
+        rows = (tmp_path / "test.jsonl").read_text(encoding="utf-8").splitlines()
+        row = next(row for row in map(json.loads, rows) if row["question_id"] == "T-010")
+        return accepted, row["status"], row["reviewed_by"], any("T-010" in p for p in pending)
+
+    assert decide("correct") == (1, "reviewed", "Ana", False)
+    assert decide("wrong") == (0, "draft_pending_review", None, True)
+
+
 def test_example_corpus_answers_and_declines(tmp_path):
     environment = script("run_demo").prepare(tmp_path / "demo", KeywordEncoder())
     chosen = json.loads(Path(environment["RAG_CALIBRATION"]).read_text())["chosen"]

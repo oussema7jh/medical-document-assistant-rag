@@ -199,3 +199,37 @@ def test_question_renders_evidence_and_abstains_from_document_redirect(tmp_path,
     assert sum("Fictional Reference" in item.label for item in app.expander) == 1
     assert "example.org/redirect" not in page_html(app)
     assert calls == ["When is the printed register reviewed?"]
+
+
+def test_saved_answer_carries_the_warnings():
+    import ast
+
+    from rag_assistant.schemas import AnswerResponse, Citation
+
+    # Take only the text helpers, because importing app.py would start the whole page.
+    tree = ast.parse(APP_PATH.read_text(encoding="utf-8"))
+    names = {"answer_as_text", "place", "PARTIAL_NOTICE", "PROTOTYPE_NOTICE"}
+    body = [
+        node
+        for node in tree.body
+        if getattr(node, "name", None) in names
+        or (isinstance(node, ast.Assign) and node.targets[0].id in names)
+    ]
+    space = {"AnswerResponse": AnswerResponse, "re": __import__("re")}
+    exec(compile(ast.Module(body, []), str(APP_PATH), "exec"), space)  # noqa: S102
+    citation = Citation(
+        chunk_id="c",
+        document_id="d",
+        document_title="Guide",
+        document_version="2005",
+        location="page 1",
+        supporting_excerpt="Rule.",
+        page_number=1,
+        partial=True,
+        notice="Suspended by its publisher.",
+    )
+    response = AnswerResponse(
+        status="answered", answer="Rule.", citations=(citation,), corpus_version="v", request_id="r"
+    )
+    saved = space["answer_as_text"]("Question?", response)
+    assert "Suspended by its publisher." in saved and space["PARTIAL_NOTICE"] in saved

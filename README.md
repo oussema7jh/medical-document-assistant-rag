@@ -46,7 +46,8 @@ model approved for the project.
 1. The local model picks extracts and writes one or two sentences.
 2. Code confirms that each extract is on the cited page and completes any cut sentence. "Give
    codeine…" becomes "Do **not** give codeine…" again.
-3. Code compares numbers, units, conditions, negations and wording with the extracts.
+3. Code compares each sentence of the answer with the statement it comes from: numbers and their
+   order, units, negations, limits such as "under twelve", conditions and wording.
 4. If a check on the written answer fails, the exact source text is shown instead.
 
 These checks do not prove that the extract answers the question. A person must open the source.
@@ -56,7 +57,9 @@ These checks do not prove that the extract answers the question. A person must o
 | Item | State |
 |---|---|
 | Application, example corpus, automated tests | Done |
-| Corpus of 26 documents (6 HAS, 20 CDC) | Registered, waiting for approval |
+| Corpus of 26 documents (6 HAS, 20 CDC) | Approved by Oussema Braham and indexed; the supervisor has still to confirm |
+| Search on the 20 development questions | Correct page in the first three results for 13 of 14; 8 of 14 with the calibrated limit |
+| Real language model | Not tested yet |
 | 60 final and 20 development questions | Written, waiting for review |
 | Quality targets (90 %, 90 %, 85 %) | **Not measured yet** |
 
@@ -64,11 +67,12 @@ The [evaluation guide](docs/EVALUATION_GUIDE.md) gives the remaining steps in or
 
 ## Documentation
 
+- [Run the project in VS Code](docs/RUN_IN_VSCODE.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Setup and configuration](docs/SETUP.md)
 - [Evaluation guide](docs/EVALUATION_GUIDE.md)
 - [Technical report](docs/TECHNICAL_REPORT.md)
-- [Demonstration](docs/DEMO_RUNBOOK.md)
+- [Demonstration](docs/DEMO_RUNBOOK.md): [slides](docs/demo/medical-document-assistant.pptx), [3D presentation](docs/demo/medical-document-assistant-3d.html) (download it with the video, then open it in a browser) and [video](docs/demo/medical-document-assistant-demo.mp4)
 - [Contribution workflow](CONTRIBUTING.md)
 
 ## Team

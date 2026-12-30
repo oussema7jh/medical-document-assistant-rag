@@ -115,3 +115,66 @@ def test_written_answer_checks(answer, reason):
 def test_missing_condition_is_detected():
     source = "Visitors may enter only with a badge."
     assert unsupported_reason("Visitors may enter with a badge.", [source]) == "condition"
+
+
+@pytest.mark.parametrize(
+    ("source", "answer"),
+    [
+        (
+            "Do not give codeine to children. Never exceed 2 g.",
+            "Give codeine to children. Never exceed 2 g.",
+        ),
+        ("Traitement non recommandé chez l'enfant.", "Traitement recommandé chez l'enfant."),
+        (WARNING, "Do not give codeine to children over twelve."),
+        ("Prendre le comprimé avant le repas.", "Prendre le comprimé après le repas."),
+        ("Le vaccin est recommandé dès 65 ans.", "Le vaccin est recommandé après 65 ans."),
+        ("Pas d'antibiotique si le score < 2.", "Pas d'antibiotique si le score est de 2."),
+        ("Le vaccin VHB est proposé.", "Le vaccin VHC est proposé."),
+        ("Adultes 500 mg, enfants 250 mg.", "Adultes 250 mg, enfants 500 mg."),
+    ],
+)
+def test_answer_with_a_changed_meaning_is_refused(source, answer):
+    assert unsupported_reason(source, [source]) is None
+    assert unsupported_reason(answer, [source]) is not None
+
+
+@pytest.mark.parametrize(
+    ("source", "answer"),
+    [
+        ("Wash hands with soap for 40 seconds.", "Hands are washed for 40 seconds."),
+        (
+            "Des antibiotiques sont prescrits pendant 7 jours dans les pyélonéphrites.",
+            "Des antibiotiques sont prescrits pendant 7 jours.",
+        ),
+        (
+            "L'utilité des corticoïdes systémiques et locaux n'est pas démontrée.",
+            "L'utilité des corticoïdes n'est pas démontrée.",
+        ),
+    ],
+)
+def test_faithful_short_answer_is_accepted(source, answer):
+    assert unsupported_reason(answer, [source]) is None
+
+
+def test_item_after_an_explained_item_keeps_its_introduction():
+    items = "• codeine. It is a strong opioid.\n• aspirin 500 mg\n• tramadol"
+    excerpt = complete_excerpt("aspirin 500 mg", f"Do not use:\n{items}")
+    assert excerpt.text.startswith("Do not use:")
+    assert unsupported_reason("Use aspirin 500 mg.", [excerpt.text]) == "negation"
+    # Without an introduction in the passage, the reader is told that something may be missing.
+    assert complete_excerpt("aspirin 500 mg", items).partial
+    closed = "The following are forbidden in children.\n• aspirin\n• codeine"
+    assert complete_excerpt("aspirin", closed).text.startswith("The following are forbidden")
+
+
+def test_quote_found_in_two_statements_is_refused():
+    text = "Child: 500 mg daily for 3 days. Adult: 500 mg daily for 7 days."
+    assert complete_excerpt("500 mg daily", text) is None
+    assert complete_excerpt("500 mg daily for 7 days", text).text.startswith("Adult")
+
+
+def test_long_extract_keeps_a_distant_negation():
+    middle = "\n".join(f"condition number {i} described in the long annex" for i in range(40))
+    text = f"Do not give this medicine to patients who have\n{middle}\nand give 500 mg twice daily."
+    excerpt = complete_excerpt("give 500 mg twice daily.", text)
+    assert excerpt.partial and excerpt.text.startswith("Do not give this medicine")

@@ -14,7 +14,7 @@ The current branch implements the Oussema-owned extraction, chunking, index and 
 
 ## Decisions still requiring evidence
 
-- Corpus: 20 CDC candidates are registered in [CORPUS_CANDIDATES.md](CORPUS_CANDIDATES.md). Approval, exact editions and files are pending.
+- Corpus: 20 CDC candidates are registered in [CORPUS_CANDIDATES.md](CORPUS_CANDIDATES.md). With six HAS documents, they were approved by Oussema Braham on 30 December 2026. The supervisor has still to confirm.
 - Extraction limit: 20 MB/file and 300 pages/file. The candidate audit found two guidelines over the original 200-page proposal (211 and 241 pages), so the page cap was raised without omitting them.
 - Encoder: `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3` is the pinned MIT-licensed baseline. Its model card requires `query:` and `passage:` prefixes and describes a 512-token maximum. Hardware and French/English retrieval quality still need checking on approved development questions.
 - Chunking: 300 whitespace tokens with 50 overlap is an implementation baseline. Check the selected encoder's actual tokenizer and compare 200/300/400 on development questions before finalizing.

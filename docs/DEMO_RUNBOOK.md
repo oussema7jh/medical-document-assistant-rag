@@ -10,9 +10,11 @@
 4. Rehearse an evidence-backed answer, a question outside the corpus, and an added document. Select questions from the development split. Keep the final test questions for evaluation.
 5. Record the walkthrough after testing these cases, with the version and prototype notice visible. Include the question, result, expanded source and added document. Verify that the saved recording plays offline before the session.
 
-Open the [presentation slides](demo/medical-document-assistant.pptx) in presenter view for speaker notes. The evaluation slide currently lists the targets. Add measured counts and denominators after the frozen run and cross-review.
+Open the [presentation slides](demo/medical-document-assistant.pptx) in presenter view for speaker notes. The full deck takes about 11 minutes, with the video on slide 4. The results slides give the search figures on the development questions and mark the targets as not measured. Add measured counts and denominators after the frozen run and cross-review.
 
-The [backup recording](demo/backup-walkthrough.mp4) uses the fictional example corpus in offline mode. It shows an answer with its source, a question without an answer, and a document added and then cited. Play it offline if the live demo is unavailable.
+The [3D presentation](demo/medical-document-assistant-3d.html) has the same ten slides and notes, shown on a model that you can turn. Download it and the video into one folder, then open it in Chrome or Edge. It needs no internet. Use the arrow keys to move, `O` for the whole model, `N` for the notes and `F` for full screen.
+
+The [recording](demo/medical-document-assistant-demo.mp4) (1 min 54 s, captions, no voice) uses the fictional example corpus in offline mode. It shows two answers with their sources, a question without an answer, and a document added and then cited. It ends with one real search example and the development figures. Play it offline if the live demo is unavailable.
 
 ## Suggested five-minute walkthrough
 

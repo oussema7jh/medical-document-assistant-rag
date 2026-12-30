@@ -25,6 +25,10 @@ if TYPE_CHECKING:
     from rag_assistant.schemas import AnswerResponse, Citation
 
 PROTOTYPE_NOTICE = "Prototype — not for medical use"
+PARTIAL_NOTICE = (
+    "This extract belongs to a longer table or list. A condition may be outside it. "
+    "Open the page to read all of it."
+)
 # Used only until a corpus is calibrated. It is an untested default, and the screen says so.
 PROVISIONAL_SETTINGS = (5, 0.22)
 OFFLINE_SETTINGS = (5, 0.76)
@@ -113,6 +117,10 @@ def answer_as_text(question: str, response: AnswerResponse) -> str:
             f"Edition: {citation.document_version}",
             citation.supporting_excerpt,
         ]
+        if citation.partial:
+            lines.append(f"Warning: {PARTIAL_NOTICE}")
+        if citation.notice:
+            lines.append(f"Warning: {citation.notice}")
         if citation.source_url:
             lines.append(citation.source_url)
     return "\n".join([*lines, "", f"Corpus: {response.corpus_version}"])
@@ -124,10 +132,7 @@ def render_citation(citation: Citation, *, expanded: bool) -> None:
         html_block("excerpt", citation.supporting_excerpt)
         st.caption(f"Edition: {markdown_literal(citation.document_version)}")
         if citation.partial:
-            st.warning(
-                "This extract belongs to a longer table or list. Open the page to read all of it.",
-                icon=":material/table_rows:",
-            )
+            st.warning(PARTIAL_NOTICE, icon=":material/table_rows:")
         if citation.notice:
             st.warning(markdown_literal(citation.notice), icon=":material/history:")
         if link := safe_link(citation.source_url):
