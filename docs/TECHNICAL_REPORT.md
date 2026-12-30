@@ -40,11 +40,26 @@ around a chunk boundary and confirms that its negation is never lost. Tests use 
 
 ## Results
 
-**The quality targets have not been measured.** The corpus must first be approved and the questions
-reviewed. See the [evaluation guide](EVALUATION_GUIDE.md).
+**The quality targets have not been measured.** The language model must first be tested and the
+questions reviewed. See the [evaluation guide](EVALUATION_GUIDE.md).
+
+Oussema Braham approved the 26 documents on 30 December 2026; the supervisor has still to confirm. The index
+contains 1,671 pages in 6,141 passages. The search step was tried on the 20 development questions, with
+three results per question. These figures were used to choose the settings. They are not final scores.
+
+| Distance limit | Correct page found | Unanswerable questions refused |
+|---|---|---|
+| None | 13 of 14 | 0 of 6 |
+| 0.140 | 11 of 14 | 3 of 6 |
+| 0.130 (calibrated) | 8 of 14 | 5 of 6 |
+
+The search finds the right page, but one limit cannot separate the two groups of questions. A wider
+limit, with the language model deciding when to refuse, must be tried on the development questions.
 
 ## Limits
 
+- No real language model has been tested yet.
+- The calibrated distance limit refuses too many questions that have an answer.
 - The checks compare words. They cannot tell whether an extract answers the question.
 - A sentence that continues on the next page may be incomplete.
 - Tables lose their columns in PDF extraction. Long ones are shown in part, with a warning.
